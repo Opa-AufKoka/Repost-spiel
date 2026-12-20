@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wer hat repostet?</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<section id="home">
+  <h1><span class="grad">Wer hat repostet?</span></h1>
+  <p class="sub">Alle raten, wer welches Instagram-Reel repostet hat.</p>
+  <div class="card">
+    <h2>Dein Name</h2>
+    <input type="text" id="name-in" maxlength="16" placeholder="z. B. Alex" autocomplete="off">
+    <h2 style="margin-top:12px">Dein Instagram-Name</h2>
+    <input type="text" id="handle-in" maxlength="31" placeholder="ohne @ (Profil muss öffentlich sein)" autocomplete="off" autocapitalize="off">
+  </div>
+  <div class="card">
+    <h2>Neues Spiel</h2>
+    <button class="pri full" id="create-btn" disabled>Spiel erstellen</button>
+  </div>
+  <div class="card">
+    <h2>Spiel beitreten</h2>
+    <div class="row">
+      <input type="text" id="code-in" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters">
+      <button id="join-btn" disabled>Beitreten</button>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="hide">
+  <div class="top">
+    <div><div class="mu">Spiel-Code</div><div class="code" id="code-chip">----</div></div>
+    <button id="leave-btn">Verlassen</button>
+  </div>
+
+  <div id="sec-lobby">
+    <div class="card">
+      <h2>Spieler <span class="mu" id="pcount"></span></h2>
+      <div id="plist"></div>
+    </div>
+    <div class="card">
+      <h2>Deine Reposts</h2>
+      <p class="mu" style="margin-top:0">Die App holt zufällige Reposts aus deinem öffentlichen Profil.</p>
+      <div class="row">
+        <input type="text" id="handle2-in" placeholder="Dein Instagram-Name" autocomplete="off" autocapitalize="off">
+        <button id="fetch-btn">Laden</button>
+      </div>
+      <div id="mylist" style="margin-top:8px"></div>
+      <details style="margin-top:8px">
+        <summary>Reel-Link manuell hinzufügen</summary>
+        <div class="row">
+          <input type="text" id="link-in" placeholder="https://www.instagram.com/reel/…" autocomplete="off" autocapitalize="off">
+          <button id="add-btn">Hinzufügen</button>
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Einstellungen</h2>
+      <div id="settings"></div>
+    </div>
+    <div class="card">
+      <button class="pri full" id="start-btn">Spiel starten</button>
+      <p class="mu" id="start-info" style="margin:8px 0 0"></p>
+    </div>
+    <details class="card">
+      <summary>Regeln</summary>
+      Ein Reel wird gezeigt. Tippe, wer es repostet hat. Richtig geraten gibt 1 Punkt. Der Besitzer bekommt 1 Punkt für jeden, der falsch lag. Im Trinkspiel-Modus trinken alle, die falsch lagen. Hat jeder richtig geraten, trinkt der Besitzer.
+    </details>
+  </div>
+
+  <div id="board" class="card hide"></div>
+  <div id="sec-vote" class="hide"><div id="vote-body"></div></div>
+  <div id="sec-reveal" class="hide"><div id="reveal-body"></div></div>
+  <div id="sec-end" class="hide"><div id="end-body"></div></div>
+</section>
+
+<div id="msg" class="msg hide"></div>
+<script src="/app.js"></script>
+</body>
+</html>
