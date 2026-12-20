@@ -313,7 +313,7 @@ const server = http.createServer(async (req, res) => {
     if (path.dirname(file) !== PUBLIC || !STATIC.has(path.basename(file))) { res.writeHead(404); return res.end('Nicht gefunden'); }
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); return res.end('Nicht gefunden'); }
-      res.writeHead(200, { 'content-type': MIME[path.extname(file)], 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      res.writeHead(200, { 'content-type': MIME[path.extname(file)], 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
       res.end(data);
     });
   } catch (e) {

@@ -131,6 +131,7 @@ function render() {
   $('sec-reveal').classList.toggle('hide', ph !== 'reveal');
   $('sec-end').classList.toggle('hide', ph !== 'end');
   $('board').classList.toggle('hide', ph === 'lobby' || ph === 'end');
+  syncReel(ph);
   if (ph === 'lobby') renderLobby();
   else {
     renderBoard();
@@ -175,17 +176,28 @@ function renderBoard() {
   fill($('board'), h('div', { class: 'mu', style: 'margin-bottom:4px' }, 'Punkte'),
     ids.map((id) => h('div', { class: 'bar' }, dotOf(id), h('span', { class: 'n' }, nm(id)), S.drink ? h('span', { class: 'mu' }, S.board[id].drinks + ' 🍺') : null, h('span', { class: 'p' }, S.board[id].pts))));
 }
-function reelCard(r) {
-  const ok = r && /^https:\/\/www\.instagram\.com\/(reel|p|tv)\/[A-Za-z0-9_-]+\/$/.test(r.url);
-  return ok
-    ? h('a', { class: 'reel', href: r.url, target: '_blank', rel: 'noopener noreferrer' }, h('b', null, 'Reel in Instagram öffnen ↗'), h('span', null, r.url.replace('https://www.instagram.com', '')))
-    : h('div', { class: 'reel' }, 'Ungültiger Link');
+const REEL_RE = /^https:\/\/www\.instagram\.com\/(reel|p|tv)\/[A-Za-z0-9_-]+\/$/;
+// Das Reel steckt in einem festen Feld, das nur neu geladen wird, wenn sich das Reel aendert.
+// So startet das Video nicht neu, wenn andere abstimmen.
+function syncReel(ph) {
+  const box = $('reel-box');
+  const r = S && S.reel;
+  if ((ph === 'voting' || ph === 'reveal') && r) {
+    box.classList.remove('hide');
+    if (box.dataset.u === r.url) return;
+    box.dataset.u = r.url;
+    if (!REEL_RE.test(r.url)) { fill(box, h('div', { class: 'card' }, 'Ungültiger Link')); return; }
+    fill(box,
+      h('iframe', { src: r.url + 'embed/', allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: '', scrolling: 'no', title: 'Instagram-Reel' }),
+      h('a', { class: 'alt', href: r.url, target: '_blank', rel: 'noopener noreferrer' }, 'Lädt nicht? In Instagram öffnen ↗'));
+  } else {
+    box.classList.add('hide'); box.dataset.u = ''; box.replaceChildren();
+  }
 }
 function renderVote() {
   const r = S.reel;
   fill($('vote-body'),
     h('div', { class: 'mu', style: 'margin-bottom:6px' }, 'Reel ' + (S.idx + 1) + ' von ' + S.total),
-    reelCard(r),
     r && r.mine
       ? h('div', { class: 'card' }, h('b', null, 'Das ist dein Reel.'), h('div', { class: 'mu' }, 'Du darfst nicht abstimmen. Schau, wer dich erwischt.'))
       : h('div', null, h('h2', null, 'Wer hat das repostet?'),
