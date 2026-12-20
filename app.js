@@ -165,9 +165,9 @@ function renderLobby() {
   }
   const b = $('start-btn');
   b.classList.toggle('hide', !isHost());
-  b.disabled = !(S.players.length >= 3 && S.totalReels >= 3);
+  b.disabled = !(S.players.length >= 2 && S.totalReels >= 3);
   $('start-info').textContent = isHost()
-    ? (S.players.length < 3 ? 'Mindestens 3 Spieler nötig.' : S.totalReels < 3 ? 'Mindestens 3 Reels insgesamt nötig.' : S.totalReels + ' Reels bereit.')
+    ? (S.players.length < 2 ? 'Mindestens 2 Spieler nötig.' : S.totalReels < 3 ? 'Mindestens 3 Reels insgesamt nötig.' : S.totalReels + ' Reels bereit.')
     : 'Warte, bis der Host das Spiel startet.';
 }
 function renderBoard() {
@@ -189,8 +189,8 @@ function renderVote() {
     r && r.mine
       ? h('div', { class: 'card' }, h('b', null, 'Das ist dein Reel.'), h('div', { class: 'mu' }, 'Du darfst nicht abstimmen. Schau, wer dich erwischt.'))
       : h('div', null, h('h2', null, 'Wer hat das repostet?'),
-        S.players.filter((p) => p.id !== pid).map((p) => h('button', { class: 'opt' + (S.myVote === p.id ? ' sel' : ''), onclick: () => act({ type: 'vote', guess: p.id }) }, dotOf(p.id), p.name))),
-    h('div', { class: 'mu', style: 'margin:8px 0' }, S.voted + ' von ' + S.eligible + ' haben abgestimmt'),
+        S.players.filter((p) => S.blind || p.id !== pid).map((p) => h('button', { class: 'opt' + (S.myVote === p.id ? ' sel' : ''), onclick: () => act({ type: 'vote', guess: p.id }) }, dotOf(p.id), p.name + (p.id === pid ? ' (ich)' : '')))),
+    h('div', { class: 'mu', style: 'margin:8px 0' }, S.voted + ' von ' + S.eligible + ' haben abgestimmt' + (S.blind ? ' (Zu zweit rät jeder blind, auch bei eigenen Reels)' : '')),
     isHost() ? h('button', { class: 'pri full', onclick: () => act({ type: 'reveal' }) }, 'Auflösen') : h('div', { class: 'mu' }, 'Der Host löst auf, sobald alle fertig sind.'));
 }
 function renderReveal() {
@@ -204,7 +204,7 @@ function renderReveal() {
       x.right.map((id) => h('div', { class: 'right' }, '✓ ' + nm(id) + ' lag richtig (+1)')),
       x.wrong.map((id) => h('div', { class: 'wrong' }, '✗ ' + nm(id) + ' tippte auf ' + nm(x.guesses[id]))),
       x.noVote.map((id) => h('div', { class: 'mu' }, nm(id) + ' hat nicht abgestimmt')),
-      x.wrong.length ? h('div', { class: 'mu', style: 'margin-top:6px' }, nm(x.owner) + ' bekommt +' + x.wrong.length + ' für erfolgreiches Täuschen') : null,
+      x.wrong.length && !S.blind ? h('div', { class: 'mu', style: 'margin-top:6px' }, nm(x.owner) + ' bekommt +' + x.wrong.length + ' für erfolgreiches Täuschen') : null,
       S.drink && x.wrong.length ? h('div', { class: 'drink' }, '🍺 ' + x.wrong.map(nm).join(', ') + ' ' + (x.wrong.length > 1 ? 'trinken ' : 'trinkt ') + S.sips + ' ' + (S.sips > 1 ? 'Schlücke' : 'Schluck')) : null,
       x.ownerDrinks ? h('div', { class: 'drink' }, '🍺 Alle haben richtig geraten: ' + nm(x.owner) + ' trinkt ' + S.sips + ' ' + (S.sips > 1 ? 'Schlücke' : 'Schluck')) : null),
     isHost() ? h('button', { class: 'pri full', onclick: () => act({ type: 'next' }) }, last ? 'Endstand zeigen' : 'Nächstes Reel') : h('div', { class: 'mu' }, 'Warte auf den Host …'));

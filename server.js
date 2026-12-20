@@ -116,12 +116,12 @@ function result(g, rid) {
   const votes = g.votes[rid] || {};
   const right = [], wrong = [], guesses = {};
   for (const [voter, guess] of Object.entries(votes)) {
-    if (voter === r.owner || !g.players[voter] || !g.players[guess]) continue;
+    if ((voter === r.owner && !g.blind) || !g.players[voter] || !g.players[guess]) continue;
     guesses[voter] = guess;
     (guess === r.owner ? right : wrong).push(voter);
   }
-  const noVote = Object.keys(g.players).filter((id) => id !== r.owner && !(id in guesses));
-  const ownerDrinks = g.drink && right.length > 0 && wrong.length === 0;
+  const noVote = Object.keys(g.players).filter((id) => (g.blind || id !== r.owner) && !(id in guesses));
+  const ownerDrinks = !g.blind && g.drink && right.length > 0 && wrong.length === 0;
   return { owner: r.owner, right, wrong, guesses, noVote, ownerDrinks };
 }
 function board(g) {
@@ -132,7 +132,7 @@ function board(g) {
     const x = result(g, g.order[i]);
     if (!x) continue;
     x.right.forEach((id) => { if (s[id]) s[id].pts++; });
-    if (s[x.owner]) s[x.owner].pts += x.wrong.length;
+    if (s[x.owner] && !g.blind) s[x.owner].pts += x.wrong.length;
     if (g.drink) {
       x.wrong.forEach((id) => { if (s[id]) s[id].drinks += g.sips; });
       if (x.ownerDrinks && s[x.owner]) s[x.owner].drinks += g.sips;
@@ -144,7 +144,7 @@ function view(g, pid) {
   if (!g.players[pid]) return null;
   const v = {
     code: g.code, phase: g.phase, idx: g.idx, total: g.order.length, drink: g.drink, sips: g.sips,
-    host: g.host, you: pid, v: g.v, per: PER, hasKey: !!KEY,
+    host: g.host, you: pid, v: g.v, per: PER, hasKey: !!KEY, blind: !!g.blind,
     players: Object.entries(g.players).map(([id, p]) => ({
       id, name: p.name, handle: p.handle, status: p.status, err: p.err, count: reelsOf(g, id).length
     })),
@@ -155,9 +155,9 @@ function view(g, pid) {
     v.totalReels = Object.keys(g.reels).length;
   } else if (g.phase === 'voting' || g.phase === 'reveal') {
     const rid = g.order[g.idx], r = g.reels[rid];
-    v.reel = r ? { id: rid, url: r.url, mine: r.owner === pid } : null;
+    v.reel = r ? { id: rid, url: r.url, mine: !g.blind && r.owner === pid } : null;
     if (g.phase === 'voting' && r) {
-      const elig = Object.keys(g.players).filter((id) => id !== r.owner);
+      const elig = Object.keys(g.players).filter((id) => g.blind || id !== r.owner);
       const votes = g.votes[rid] || {};
       v.myVote = votes[pid] || null;
       v.voted = elig.filter((id) => votes[id]).length;
@@ -202,15 +202,16 @@ function act(g, pid, b) {
       break;
     case 'start':
       need(host && g.phase === 'lobby', 'Nur der Host in der Lobby.');
-      need(Object.keys(g.players).length >= 3, 'Mindestens 3 Spieler noetig.');
+      need(Object.keys(g.players).length >= 2, 'Mindestens 2 Spieler noetig.');
       need(Object.keys(g.reels).length >= 3, 'Mindestens 3 Reels insgesamt noetig.');
       g.order = shuffle(Object.keys(g.reels)); g.idx = 0; g.votes = {}; g.phase = 'voting';
+      g.blind = Object.keys(g.players).length === 2;
       break;
     case 'vote': {
       need(g.phase === 'voting', 'Gerade keine Abstimmung.');
       const rid = g.order[g.idx], r = g.reels[rid];
-      need(r && r.owner !== pid, 'Du darfst hier nicht abstimmen.');
-      need(g.players[b.guess] && b.guess !== pid, 'Ungueltige Auswahl.');
+      need(r && (g.blind || r.owner !== pid), 'Du darfst hier nicht abstimmen.');
+      need(g.players[b.guess] && (g.blind || b.guess !== pid), 'Ungueltige Auswahl.');
       (g.votes[rid] = g.votes[rid] || {})[pid] = b.guess;
       break;
     }
@@ -246,7 +247,7 @@ function limited(ip) {
   const now = Date.now();
   const a = (hits.get(ip) || []).filter((t) => now - t < 60e3);
   a.push(now); hits.set(ip, a);
-  return a.length > 120;
+  return a.length > 300;
 }
 const send = (res, code, obj) => {
   const s = JSON.stringify(obj);
@@ -265,7 +266,7 @@ const server = http.createServer(async (req, res) => {
   const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
   try {
     if (url.pathname.startsWith('/api/')) {
-      if (limited(ip)) return send(res, 429, { error: 'Zu viele Anfragen.' });
+      if (req.method === 'POST' && limited(ip)) return send(res, 429, { error: 'Zu viele Anfragen.' });
       if (req.method === 'GET' && url.pathname === '/api/state') {
         const g = games.get(url.searchParams.get('code'));
         const pid = url.searchParams.get('pid');
